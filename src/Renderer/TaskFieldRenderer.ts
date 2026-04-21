@@ -92,15 +92,10 @@ export class TaskFieldHTMLData {
             return result;
         }
 
-        const date = task[component];
-
-        // TS2345: Argument of type 'string[] | Moment' is not assignable to parameter of type 'Moment'.
-        // Type 'string[]' is missing the following properties from type 'Moment': format, startOf, endOf, add, and 78 more.
-        if (!Array.isArray(date) && date instanceof window.moment) {
-            const attributeValue = dateToAttribute(date);
-            if (attributeValue) {
-                return attributeValue;
-            }
+        // Correcting the property reference to match the Task class definition
+        const date = task[component] as Moment | null; // Ensure null safety
+        if (date) {
+            return date.format('YYYY-MM-DD');
         }
         return '';
     };
@@ -189,4 +184,5 @@ const taskFieldHTMLData: { [c in TaskLayoutComponent]: TaskFieldHTMLData } = {
     dependsOn: createFieldWithoutDataAttributes('task-dependsOn'),
     id: createFieldWithoutDataAttributes('task-id'),
     blockLink: createFieldWithoutDataAttributes('task-block-link'),
+    customProperties: createFieldWithoutDataAttributes('task-custom-properties'),
 };

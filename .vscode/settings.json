@@ -1,4 +1,18 @@
 {
     "npm.packageManager": "yarn",
-    "svelte.enable-ts-plugin" : true
+    "svelte.enable-ts-plugin": true,
+    "workbench.colorCustomizations": {
+        "commandCenter.border": "#e7e7e799",
+        "sash.hoverBorder": "#3f4758",
+        "statusBar.background": "#2a2f3a",
+        "statusBar.foreground": "#e7e7e7",
+        "statusBarItem.hoverBackground": "#3f4758",
+        "statusBarItem.remoteBackground": "#2a2f3a",
+        "statusBarItem.remoteForeground": "#e7e7e7",
+        "titleBar.activeBackground": "#2a2f3a",
+        "titleBar.activeForeground": "#e7e7e7",
+        "titleBar.inactiveBackground": "#2a2f3a99",
+        "titleBar.inactiveForeground": "#e7e7e799"
+    },
+    "peacock.color": "#2a2f3a"
 }

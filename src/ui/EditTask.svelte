@@ -378,6 +378,38 @@ Availability of access keys:
         />
     </section>
 
+    <!-- --------------------------------------------------------------------------- -->
+    <!--  Custom Properties  -->
+    <!-- --------------------------------------------------------------------------- -->
+    <hr />
+    <section class="tasks-modal-custom-properties-section">
+        <h3>Custom Properties</h3>
+        {#each getSettings().customPropertySettings.customProperties as property}
+            <div class="tasks-modal-custom-property">
+                <label for="custom-property-{property.id}">{property.emoji} {property.name}</label>
+
+                <select
+                    id="custom-property-{property.id}"
+                    class="tasks-modal-custom-property-select"
+                    bind:value={editableTask.customProperties[property.id]}
+                >
+                    <option value="">-- Select or type a value --</option>
+                    {#each property.options as option}
+                        <option value={option.value}>{option.label}</option>
+                    {/each}
+                </select>
+
+                <input
+                    id="custom-property-{property.id}-input"
+                    type="text"
+                    class="tasks-modal-custom-property-input"
+                    placeholder="Enter custom value..."
+                    bind:value={editableTask.customProperties[property.id]}
+                />
+            </div>
+        {/each}
+    </section>
+
     <section class="tasks-modal-button-section">
         <button disabled={!formIsValid} type="submit" class="mod-cta">Apply </button>
         <button type="button" on:click={_onClose}>Cancel</button>

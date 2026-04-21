@@ -1,7 +1,7 @@
 .tasks-modal {
     section + section {
-            // Put some space when sections are one next to another
-            margin-top: 6px;
+        // Put some space when sections are one next to another
+        margin-top: 6px;
     }
 
     hr {
@@ -67,8 +67,8 @@
 
 .tasks-modal-dates-section {
     display: grid;
-    grid-template-columns: 6.0em 13em auto;
-    column-gap: .5em;
+    grid-template-columns: 6em 13em auto;
+    column-gap: 0.5em;
     row-gap: 5px;
     align-items: center;
 
@@ -81,7 +81,7 @@
     }
 
     .tasks-modal-date-editor-picker {
-        margin-left: .5em;
+        margin-left: 0.5em;
     }
 
     .tasks-modal-parsed-date {
@@ -106,7 +106,7 @@
 
 .tasks-modal-dependencies-section {
     display: grid;
-    grid-template-columns: 6.0em auto;
+    grid-template-columns: 6em auto;
     column-gap: 0.5em;
     row-gap: 5px;
     align-items: center;
@@ -129,11 +129,82 @@
     padding-top: 16px;
     display: grid;
     grid-template-columns: 3fr 1fr;
-    column-gap: .5em;
+    column-gap: 0.5em;
 
     button:disabled {
         pointer-events: none !important;
         opacity: 0.3 !important;
+    }
+}
+
+.tasks-modal-custom-properties-section {
+    display: grid;
+    grid-template-columns: 6em auto;
+    column-gap: 0.5em;
+    row-gap: 10px;
+    align-items: center;
+
+    h3 {
+        grid-column: 1 / span 2;
+        margin: 0 0 5px 0;
+        font-size: var(--font-ui-medium);
+    }
+
+    .tasks-modal-custom-property {
+        display: contents;
+
+        label {
+            grid-column: 1;
+        }
+
+        input.tasks-modal-custom-property-input,
+        select.tasks-modal-custom-property-select {
+            grid-column: 2;
+            width: 100%;
+        }
+    }
+}
+
+/* Styles for the property settings preview in settings tab */
+.tasks-property-preview {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-m);
+    border: 1px solid var(--background-modifier-border);
+    background-color: var(--background-secondary);
+
+    .tasks-property-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 5px;
+
+        .tasks-property-name {
+            font-weight: bold;
+        }
+    }
+
+    .tasks-property-options {
+        font-size: var(--font-ui-small);
+        margin-bottom: 5px;
+
+        .tasks-property-options-label {
+            opacity: 0.8;
+        }
+
+        .tasks-property-option {
+            background-color: var(--background-modifier-hover);
+            border-radius: 4px;
+            padding: 2px 5px;
+            margin-right: 3px;
+            display: inline-block;
+        }
+    }
+
+    .tasks-property-controls {
+        margin-top: 5px;
     }
 }
 
@@ -176,6 +247,23 @@
 
         .results-dependency {
             grid-column: 1;
+        }
+    }
+
+    .tasks-modal-custom-properties-section {
+        grid-template-columns: 1fr;
+        grid-auto-columns: auto;
+
+        h3 {
+            grid-column: 1;
+        }
+
+        .tasks-modal-custom-property {
+            label,
+            input,
+            select {
+                grid-column: 1;
+            }
         }
     }
 }

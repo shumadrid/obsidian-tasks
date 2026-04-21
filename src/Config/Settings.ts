@@ -1,21 +1,21 @@
+import { Status } from '../Statuses/Status';
+import { StatusConfiguration } from '../Statuses/StatusConfiguration';
+import type { SuggestionBuilder } from '../Suggestor';
 import {
     DEFAULT_MAX_GENERIC_SUGGESTIONS,
     makeDefaultSuggestionBuilder,
     onlySuggestIfBracketOpen,
 } from '../Suggestor/Suggestor';
-import { DEFAULT_SYMBOLS } from '../TaskSerializer/DefaultTaskSerializer';
-import { DATAVIEW_SYMBOLS } from '../TaskSerializer/DataviewTaskSerializer';
-import { StatusConfiguration } from '../Statuses/StatusConfiguration';
-import { Status } from '../Statuses/Status';
 import { DefaultTaskSerializer, type TaskSerializer } from '../TaskSerializer';
-import type { SuggestionBuilder } from '../Suggestor';
-import type { LogOptions } from '../lib/logging';
-import { DataviewTaskSerializer } from '../TaskSerializer/DataviewTaskSerializer';
+import { DATAVIEW_SYMBOLS, DataviewTaskSerializer } from '../TaskSerializer/DataviewTaskSerializer';
+import { DEFAULT_SYMBOLS } from '../TaskSerializer/DefaultTaskSerializer';
 import { i18n } from '../i18n/i18n';
+import type { LogOptions } from '../lib/logging';
+import { CustomPropertyConfiguration, CustomPropertySettings } from './CustomPropertyConfiguration';
 import { DebugSettings } from './DebugSettings';
-import { StatusSettings } from './StatusSettings';
-import { Feature } from './Feature';
 import type { FeatureFlag } from './Feature';
+import { Feature } from './Feature';
+import { StatusSettings } from './StatusSettings';
 
 interface SettingsMap {
     [key: string]: string | boolean;
@@ -82,6 +82,9 @@ export interface Settings {
     // The custom status states.
     statusSettings: StatusSettings;
 
+    // The custom property settings
+    customPropertySettings: CustomPropertySettings;
+
     // Collection of feature flag IDs and their state.
     features: FeatureFlag;
 
@@ -94,6 +97,8 @@ export interface Settings {
     debugSettings: DebugSettings;
 
     loggingOptions: LogOptions;
+
+    customProperties: CustomPropertyConfiguration[];
 }
 
 const defaultSettings: Settings = {
@@ -115,6 +120,7 @@ const defaultSettings: Settings = {
     recurrenceOnNextLine: false,
     removeScheduledDateOnRecurrence: false,
     statusSettings: new StatusSettings(),
+    customPropertySettings: new CustomPropertySettings(),
     features: Feature.settingsFlags,
     generalSettings: {
         /* Prevent duplicate values in user settings for now,
@@ -147,6 +153,7 @@ const defaultSettings: Settings = {
             'tasks.Task': 'info', // Task.ts
         },
     },
+    customProperties: [],
 };
 
 let settings: Settings = { ...defaultSettings };

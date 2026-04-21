@@ -1,23 +1,24 @@
 import type { Moment } from 'moment';
-import { getSettings, getUserSelectedTaskFormat } from '../Config/Settings';
+import moment from 'moment';
 import { GlobalFilter } from '../Config/GlobalFilter';
-import { StatusRegistry } from '../Statuses/StatusRegistry';
-import type { Status } from '../Statuses/Status';
+import { getSettings, getUserSelectedTaskFormat } from '../Config/Settings';
+import { DateFallback } from '../DateTime/DateFallback';
 import { compareByDate } from '../DateTime/DateTools';
 import { TasksDate } from '../DateTime/TasksDate';
+import type { Status } from '../Statuses/Status';
 import { StatusType } from '../Statuses/StatusConfiguration';
+import { StatusRegistry } from '../Statuses/StatusRegistry';
+import { logEndOfTaskEdit, logStartOfTaskEdit } from '../lib/LogTasksHelper';
 import { PriorityTools } from '../lib/PriorityTools';
 import { logging } from '../lib/logging';
-import { logEndOfTaskEdit, logStartOfTaskEdit } from '../lib/LogTasksHelper';
-import { DateFallback } from '../DateTime/DateFallback';
 import { ListItem } from './ListItem';
 import type { Occurrence } from './Occurrence';
-import { Urgency } from './Urgency';
+import { OnCompletion, handleOnCompletion } from './OnCompletion';
+import type { Priority } from './Priority';
 import type { Recurrence } from './Recurrence';
 import type { TaskLocation } from './TaskLocation';
-import type { Priority } from './Priority';
 import { TaskRegularExpressions } from './TaskRegularExpressions';
-import { OnCompletion, handleOnCompletion } from './OnCompletion';
+import { Urgency } from './Urgency';
 
 /**
  * Storage for the task line, broken down in to sections.
@@ -45,6 +46,11 @@ export class Task extends ListItem {
     public readonly tags: string[];
 
     public readonly priority: Priority;
+    /**
+     * A map to store custom attributes defined by the user.
+     * The key is the attribute name, and the value is the attribute's value.
+     */
+    public readonly customProperties: Record<string, string> = {};
 
     public readonly createdDate: Moment | null;
     public readonly startDate: Moment | null;
@@ -75,6 +81,7 @@ export class Task extends ListItem {
         indentation,
         listMarker,
         priority,
+        customProperties,
         createdDate,
         startDate,
         scheduledDate,
@@ -98,6 +105,7 @@ export class Task extends ListItem {
         indentation: string;
         listMarker: string;
         priority: Priority;
+        customProperties: Record<string, string>;
         createdDate: moment.Moment | null;
         startDate: moment.Moment | null;
         scheduledDate: moment.Moment | null;
@@ -129,6 +137,7 @@ export class Task extends ListItem {
         this.tags = tags;
 
         this.priority = priority;
+        this.customProperties = customProperties;
 
         this.createdDate = createdDate;
         this.startDate = startDate;
@@ -231,9 +240,35 @@ export class Task extends ListItem {
         // Remove the Global Filter if it is there
         taskInfo.tags = taskInfo.tags.filter((tag) => !GlobalFilter.getInstance().equals(tag));
 
+        // Extract custom properties from the task description
+        const customProperties: Record<string, string> = {};
+        const settings = getSettings();
+
+        // Validate custom property keys to avoid conflicts with reserved emojis
+        const reservedEmojis = [':priority:', ':status:', ':due:', ':done:']; // Example reserved emojis
+        for (const prop of settings.customPropertySettings.customProperties) {
+            if (reservedEmojis.includes(prop.id)) {
+                throw new Error(`The custom property key '${prop.id}' conflicts with a reserved emoji.`);
+            }
+        }
+
+        // Prevent duplicate custom properties by updating existing ones
+        for (const prop of settings.customPropertySettings.customProperties) {
+            const match = taskComponents.body.match(prop.getExtractRegexPattern());
+            if (match) {
+                customProperties[prop.id] = match[1].trim();
+                // Remove the property from the body for further parsing
+                taskComponents.body = taskComponents.body.replace(match[0], '').trim();
+            } else if (customProperties[prop.id]) {
+                // If the property already exists, update its value
+                customProperties[prop.id] = customProperties[prop.id];
+            }
+        }
+
         return new Task({
             ...taskComponents,
             ...taskInfo,
+            customProperties: customProperties,
             taskLocation: taskLocation,
             originalMarkdown: line,
             scheduledDateIsInferred,
@@ -252,25 +287,19 @@ export class Task extends ListItem {
             return null;
         }
 
-        const indentation = regexMatch[1];
-        const listMarker = regexMatch[2];
-
-        // Get the status of the task.
-        const statusString = regexMatch[3];
+        const [_, indentation, listMarker, statusString, body] = regexMatch;
         const status = StatusRegistry.getInstance().bySymbolOrCreate(statusString);
 
-        // match[4] includes the whole body of the task after the brackets.
-        let body = regexMatch[4].trim();
-
-        // Match for block link and remove if found. Always expected to be
-        // at the end of the line.
         const blockLinkMatch = body.match(TaskRegularExpressions.blockLinkRegex);
-        const blockLink = blockLinkMatch !== null ? blockLinkMatch[0] : '';
+        const blockLink = blockLinkMatch ? blockLinkMatch[0] : '';
 
-        if (blockLink !== '') {
-            body = body.replace(TaskRegularExpressions.blockLinkRegex, '').trim();
-        }
-        return { indentation, listMarker, status, body, blockLink };
+        return {
+            indentation,
+            listMarker,
+            status,
+            body: body.replace(TaskRegularExpressions.blockLinkRegex, '').trim(),
+            blockLink,
+        };
     }
     /**
      * Flatten the task as a string that includes all its components.
@@ -279,7 +308,23 @@ export class Task extends ListItem {
      * @return {*}  {string}
      */
     public toString(): string {
-        return getUserSelectedTaskFormat().taskSerializer.serialize(this);
+        const settings = getSettings();
+        const taskFormat = settings.taskFormat;
+
+        let taskString = getUserSelectedTaskFormat().taskSerializer.serialize(this);
+
+        // Handle custom properties based on the task format
+        for (const [key, value] of Object.entries(this.customProperties)) {
+            if (taskFormat === 'tasksPluginEmoji') {
+                // Add custom properties as emojis
+                taskString += ` ${key} ${value}`;
+            } else if (taskFormat === 'dataview') {
+                // Add custom properties as dataview properties
+                taskString += ` [${key}:: ${value}]`;
+            }
+        }
+
+        return taskString;
     }
 
     /**
@@ -819,6 +864,20 @@ export class Task extends ListItem {
         }
         if (!this.recurrenceIdenticalTo(other)) {
             return false;
+        }
+
+        // Compare custom properties
+        const thisPropertyKeys = Object.keys(this.customProperties);
+        const otherPropertyKeys = Object.keys(other.customProperties);
+
+        if (thisPropertyKeys.length !== otherPropertyKeys.length) {
+            return false;
+        }
+
+        for (const key of thisPropertyKeys) {
+            if (this.customProperties[key] !== other.customProperties[key]) {
+                return false;
+            }
         }
 
         return this.file.rawFrontmatterIdenticalTo(other.file);

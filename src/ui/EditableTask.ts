@@ -3,13 +3,13 @@ import { parseTypedDateForSaving } from '../DateTime/DateTools';
 import { PriorityTools } from '../lib/PriorityTools';
 import { replaceTaskWithTasks } from '../Obsidian/File';
 import type { Status } from '../Statuses/Status';
-import type { OnCompletion } from '../Task/OnCompletion';
+import { StatusType } from '../Statuses/StatusConfiguration';
 import { Occurrence } from '../Task/Occurrence';
+import type { OnCompletion } from '../Task/OnCompletion';
 import { Priority } from '../Task/Priority';
 import { Recurrence } from '../Task/Recurrence';
 import { Task } from '../Task/Task';
 import { addDependencyToParent, ensureTaskHasId, generateUniqueId, removeDependency } from '../Task/TaskDependency';
-import { StatusType } from '../Statuses/StatusConfiguration';
 
 /**
  * {@link Task} objects are immutable. This class allows to create a mutable object from a {@link Task}, apply the edits,
@@ -35,6 +35,7 @@ export class EditableTask {
     forwardOnly: boolean;
     blockedBy: Task[];
     blocking: Task[];
+    customProperties: Record<string, string>;
 
     private constructor(editableTask: {
         addGlobalFilterOnSave: boolean;
@@ -55,6 +56,7 @@ export class EditableTask {
         forwardOnly: boolean;
         blockedBy: Task[];
         blocking: Task[];
+        customProperties: Record<string, string>;
     }) {
         this.addGlobalFilterOnSave = editableTask.addGlobalFilterOnSave;
         this.originalBlocking = editableTask.originalBlocking;
@@ -73,6 +75,7 @@ export class EditableTask {
         this.forwardOnly = editableTask.forwardOnly;
         this.blockedBy = editableTask.blockedBy;
         this.blocking = editableTask.blocking;
+        this.customProperties = editableTask.customProperties;
     }
 
     /**
@@ -133,6 +136,7 @@ export class EditableTask {
             forwardOnly: true,
             blockedBy: blockedBy,
             blocking: originalBlocking,
+            customProperties: task.customProperties,
         });
     }
 
@@ -207,6 +211,7 @@ export class EditableTask {
             cancelledDate,
             dependsOn: blockedByWithIds.map((task) => task.id),
             id,
+            customProperties: this.customProperties,
         });
 
         for (const blocking of removedBlocking) {

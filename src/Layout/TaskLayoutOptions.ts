@@ -18,6 +18,7 @@ export enum TaskLayoutComponent {
     DueDate = 'dueDate',
     CancelledDate = 'cancelledDate',
     DoneDate = 'doneDate',
+    CustomProperties = 'customProperties', // Added custom properties component
     BlockLink = 'blockLink',
 }
 

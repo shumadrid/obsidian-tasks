@@ -1,12 +1,13 @@
 import type { Moment } from 'moment';
+import type { TaskDetails, TaskSerializer } from '.';
+import { getSettings } from '../Config/Settings';
 import { TaskLayoutComponent, TaskLayoutOptions } from '../Layout/TaskLayoutOptions';
-import { OnCompletion, parseOnCompletionValue } from '../Task/OnCompletion';
 import { Occurrence } from '../Task/Occurrence';
+import { OnCompletion, parseOnCompletionValue } from '../Task/OnCompletion';
+import { Priority } from '../Task/Priority';
 import { Recurrence } from '../Task/Recurrence';
 import { Task } from '../Task/Task';
-import { Priority } from '../Task/Priority';
 import { TaskRegularExpressions } from '../Task/TaskRegularExpressions';
-import type { TaskDetails, TaskSerializer } from '.';
 
 /* Interface describing the symbols that {@link DefaultTaskSerializer}
  * uses to serialize and deserialize tasks.
@@ -224,6 +225,20 @@ export class DefaultTaskSerializer implements TaskSerializer {
             }
             case TaskLayoutComponent.Id:
                 return symbolAndStringValue(shortMode, idSymbol, task.id);
+            case TaskLayoutComponent.CustomProperties: {
+                const settings = getSettings();
+                let result = '';
+
+                // Add each custom property that has a value
+                for (const prop of settings.customPropertySettings.customProperties) {
+                    const value = task.customProperties[prop.id];
+                    if (value && value.trim() !== '') {
+                        result += ` ${prop.formatPropertyString(value)}`;
+                    }
+                }
+
+                return result;
+            }
             case TaskLayoutComponent.BlockLink:
                 return task.blockLink ?? '';
             default:
@@ -421,6 +436,7 @@ export class DefaultTaskSerializer implements TaskSerializer {
             onCompletion,
             id,
             dependsOn,
+            customProperties: {},
             tags: Task.extractHashtags(line),
         };
     }

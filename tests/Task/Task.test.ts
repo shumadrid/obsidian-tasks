@@ -1,27 +1,27 @@
 /**
  * @jest-environment jsdom
  */
-import moment from 'moment';
 import { verifyAll } from 'approvals/lib/Providers/Jest/JestApprovals';
+import moment from 'moment';
+import { GlobalFilter } from '../../src/Config/GlobalFilter';
+import { resetSettings, updateSettings } from '../../src/Config/Settings';
+import type { TasksDate } from '../../src/DateTime/TasksDate';
 import { TasksFile } from '../../src/Scripting/TasksFile';
 import { Status } from '../../src/Statuses/Status';
-import { Task } from '../../src/Task/Task';
-import { resetSettings, updateSettings } from '../../src/Config/Settings';
-import { GlobalFilter } from '../../src/Config/GlobalFilter';
 import type { StatusCollection } from '../../src/Statuses/StatusCollection';
-import { StatusRegistry } from '../../src/Statuses/StatusRegistry';
-import { TaskLocation } from '../../src/Task/TaskLocation';
 import { StatusConfiguration, StatusType } from '../../src/Statuses/StatusConfiguration';
-import { fromLine, toMarkdown } from '../TestingTools/TestHelpers';
-import { TaskBuilder } from '../TestingTools/TaskBuilder';
-import { RecurrenceBuilder } from '../TestingTools/RecurrenceBuilder';
+import { StatusRegistry } from '../../src/Statuses/StatusRegistry';
+import { OnCompletion } from '../../src/Task/OnCompletion';
 import { Priority } from '../../src/Task/Priority';
-import { SampleTasks } from '../TestingTools/SampleTasks';
-import { booleanToEmoji } from '../TestingTools/FilterTestHelpers';
-import type { TasksDate } from '../../src/DateTime/TasksDate';
+import { Task } from '../../src/Task/Task';
+import { TaskLocation } from '../../src/Task/TaskLocation';
 import example_kanban from '../Obsidian/__test_data__/example_kanban.json';
 import jason_properties from '../Obsidian/__test_data__/jason_properties.json';
-import { OnCompletion } from '../../src/Task/OnCompletion';
+import { booleanToEmoji } from '../TestingTools/FilterTestHelpers';
+import { RecurrenceBuilder } from '../TestingTools/RecurrenceBuilder';
+import { SampleTasks } from '../TestingTools/SampleTasks';
+import { TaskBuilder } from '../TestingTools/TaskBuilder';
+import { fromLine, toMarkdown } from '../TestingTools/TestHelpers';
 import { createChildListItem } from './ListItemHelpers';
 
 window.moment = moment;

@@ -1,13 +1,13 @@
+import { GlobalFilter } from '../Config/GlobalFilter';
+import { getSettings } from '../Config/Settings';
+import { DateFallback } from '../DateTime/DateFallback';
 import { TasksFile } from '../Scripting/TasksFile';
 import { Status } from '../Statuses/Status';
-import { OnCompletion } from '../Task/OnCompletion';
-import { Task } from '../Task/Task';
-import { DateFallback } from '../DateTime/DateFallback';
 import { StatusRegistry } from '../Statuses/StatusRegistry';
-import { TaskLocation } from '../Task/TaskLocation';
-import { getSettings } from '../Config/Settings';
-import { GlobalFilter } from '../Config/GlobalFilter';
+import { OnCompletion } from '../Task/OnCompletion';
 import { Priority } from '../Task/Priority';
+import { Task } from '../Task/Task';
+import { TaskLocation } from '../Task/TaskLocation';
 import { TaskRegularExpressions } from '../Task/TaskRegularExpressions';
 
 function getDefaultCreatedDate() {
@@ -66,7 +66,7 @@ export const taskFromLine = ({ line, path }: { line: string; path: string }): Ta
 
     if (task !== null) {
         if (shouldUpdateCreatedDateForTask(task)) {
-            return new Task({ ...task, createdDate });
+            return new Task({ ...task, createdDate, customProperties: {} });
         }
         return task;
     }
@@ -100,6 +100,7 @@ export const taskFromLine = ({ line, path }: { line: string; path: string }): Ta
             tags: [],
             originalMarkdown: '',
             scheduledDateIsInferred: false,
+            customProperties: {},
         });
     }
 
@@ -141,5 +142,6 @@ export const taskFromLine = ({ line, path }: { line: string; path: string }): Ta
         scheduledDateIsInferred: false,
         id: '',
         dependsOn: [],
+        customProperties: {},
     });
 };

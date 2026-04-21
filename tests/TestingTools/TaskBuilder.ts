@@ -1,17 +1,17 @@
 // Builder
 import type { Moment } from 'moment';
+import { DateParser } from '../../src/DateTime/DateParser';
 import { TasksFile } from '../../src/Scripting/TasksFile';
 import { Status } from '../../src/Statuses/Status';
-import { OnCompletion } from '../../src/Task/OnCompletion';
-import { Occurrence } from '../../src/Task/Occurrence';
-import { Task } from '../../src/Task/Task';
-import { Recurrence } from '../../src/Task/Recurrence';
-import { DateParser } from '../../src/DateTime/DateParser';
 import { StatusConfiguration, StatusType } from '../../src/Statuses/StatusConfiguration';
-import { TaskLocation } from '../../src/Task/TaskLocation';
-import { Priority } from '../../src/Task/Priority';
-import { setCurrentCacheFile } from '../__mocks__/obsidian';
 import type { ListItem } from '../../src/Task/ListItem';
+import { Occurrence } from '../../src/Task/Occurrence';
+import { OnCompletion } from '../../src/Task/OnCompletion';
+import { Priority } from '../../src/Task/Priority';
+import { Recurrence } from '../../src/Task/Recurrence';
+import { Task } from '../../src/Task/Task';
+import { TaskLocation } from '../../src/Task/TaskLocation';
+import { setCurrentCacheFile } from '../__mocks__/obsidian';
 
 /**
  * A fluent class for creating tasks for tests.
@@ -42,6 +42,7 @@ export class TaskBuilder {
     private _precedingHeader: string | null = null;
     private _tags: string[] = [];
     private _priority: Priority = Priority.None;
+    private _customProperties: Record<string, string> = {};
 
     private _createdDate: Moment | null = null;
     private _startDate: Moment | null = null;
@@ -109,6 +110,7 @@ export class TaskBuilder {
             tags: this._tags,
             originalMarkdown: '',
             scheduledDateIsInferred: this._scheduledDateIsInferred,
+            customProperties: this._customProperties,
         });
         const markdown = task.toFileLineString();
         return new Task({
@@ -137,6 +139,7 @@ export class TaskBuilder {
             .dependsOn(['123456', 'abc123'])
             .id('abcdef')
             .blockLink(' ^dcf64c')
+            .customProperties({ key: 'value', prop_123: 'Sample Property Value', prop_456: 'Another Value' })
             // Values in TaskLocation:
             .path('some/folder/fileName.md')
             .lineNumber(17)
@@ -318,6 +321,11 @@ export class TaskBuilder {
 
     public id(id: string) {
         this._id = id;
+        return this;
+    }
+
+    public customProperties(customProperties: Record<string, string>): this {
+        this._customProperties = customProperties;
         return this;
     }
 

@@ -1,17 +1,25 @@
 import { Notice, PluginSettingTab, Setting, debounce } from 'obsidian';
-import { StatusConfiguration, StatusType } from '../Statuses/StatusConfiguration';
-import type TasksPlugin from '../main';
-import { StatusRegistry } from '../Statuses/StatusRegistry';
 import { Status } from '../Statuses/Status';
 import type { StatusCollection } from '../Statuses/StatusCollection';
+import { StatusConfiguration, StatusType } from '../Statuses/StatusConfiguration';
+import { StatusRegistry } from '../Statuses/StatusRegistry';
 import { createStatusRegistryReport } from '../Statuses/StatusRegistryReport';
 import { i18n } from '../i18n/i18n';
-import * as Themes from './Themes';
-import { type HeadingState, TASK_FORMATS } from './Settings';
-import { getSettings, isFeatureEnabled, updateGeneralSetting, updateSettings } from './Settings';
+import type TasksPlugin from '../main';
 import { GlobalFilter } from './GlobalFilter';
+import {
+    type HeadingState,
+    TASK_FORMATS,
+    getSettings,
+    isFeatureEnabled,
+    updateGeneralSetting,
+    updateSettings,
+} from './Settings';
 import { StatusSettings } from './StatusSettings';
+import * as Themes from './Themes';
 
+import { CustomPropertyConfiguration, CustomPropertySettings } from './CustomPropertyConfiguration';
+import { CustomPropertyModal } from './CustomPropertyModal';
 import { CustomStatusModal } from './CustomStatusModal';
 import { GlobalQuery } from './GlobalQuery';
 
@@ -22,6 +30,7 @@ export class SettingsTab extends PluginSettingTab {
     customFunctions: { [K: string]: Function } = {
         insertTaskCoreStatusSettings: this.insertTaskCoreStatusSettings.bind(this),
         insertCustomTaskStatusSettings: this.insertCustomTaskStatusSettings.bind(this),
+        insertCustomPropertySettings: this.insertCustomPropertySettings.bind(this),
     };
 
     private readonly plugin: TasksPlugin;
@@ -210,6 +219,32 @@ export class SettingsTab extends PluginSettingTab {
                         initialValue: '',
                         placeholder: '',
                         settingName: 'insertCustomTaskStatusSettings',
+                        featureFlag: '',
+                        notice: null,
+                    },
+                ],
+            },
+            {
+                text: 'Custom Properties',
+                level: 'h3',
+                class: '',
+                open: true,
+                notice: {
+                    class: 'setting-item-description',
+                    text: null,
+                    html:
+                        '<p>Custom properties allow you to add additional fields to your tasks.</p>' +
+                        '<p>You can create text or select-based properties that will appear in the task edit modal.</p>' +
+                        '<p>Properties are stored in your task as [PropertyName:: Value].</p>',
+                },
+                settings: [
+                    {
+                        name: '',
+                        description: '',
+                        type: 'function',
+                        initialValue: '',
+                        placeholder: '',
+                        settingName: 'insertCustomPropertySettings',
                         featureFlag: '',
                         notice: null,
                     },
@@ -474,6 +509,64 @@ export class SettingsTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 });
             });
+
+        // Add a new section for managing custom properties
+        new Setting(containerEl).setName('Custom Properties').setHeading();
+
+        // Display existing custom properties
+        const customProperties = getSettings().customProperties || [];
+        customProperties.forEach((property: CustomPropertyConfiguration, index: number) => {
+            const propertySetting = new Setting(containerEl)
+                .setName(`Property: ${property.name}`)
+                .setDesc(property.description || 'No description provided')
+                .addExtraButton((button) => {
+                    button
+                        .setIcon('pencil')
+                        .setTooltip('Edit')
+                        .onClick(() => {
+                            const modal = new CustomPropertyModal(this.plugin, property);
+                            modal.onClose = async () => {
+                                if (modal.saved) {
+                                    customProperties[index] = modal.propertyConfiguration();
+                                    updateSettings({ customProperties });
+                                    await this.plugin.saveSettings();
+                                    this.display();
+                                }
+                            };
+                            modal.open();
+                        });
+                })
+                .addExtraButton((button) => {
+                    button
+                        .setIcon('cross')
+                        .setTooltip('Delete')
+                        .onClick(async () => {
+                            customProperties.splice(index, 1);
+                            updateSettings({ customProperties });
+                            await this.plugin.saveSettings();
+                            this.display();
+                        });
+                });
+        });
+
+        // Add a button to create new custom properties
+        new Setting(containerEl).addButton((button) => {
+            button
+                .setButtonText('Add New Property')
+                .setCta()
+                .onClick(() => {
+                    const modal = new CustomPropertyModal(this.plugin);
+                    modal.onClose = async () => {
+                        if (modal.saved) {
+                            customProperties.push(modal.propertyConfiguration());
+                            updateSettings({ customProperties });
+                            await this.plugin.saveSettings();
+                            this.display();
+                        }
+                    };
+                    modal.open();
+                });
+        });
     }
 
     private seeTheDocumentation(url: string) {
@@ -766,6 +859,127 @@ export class SettingsTab extends PluginSettingTab {
         });
         clearCustomStatuses.infoEl.remove();
     }
+
+    /**
+     * Settings for Custom Properties
+     * Allows users to define custom properties for tasks
+     *
+     * @param {HTMLElement} containerEl
+     * @param {SettingsTab} settings
+     */
+    insertCustomPropertySettings(containerEl: HTMLElement, settings: SettingsTab) {
+        const { customPropertySettings } = getSettings();
+
+        // Display existing custom properties
+        if (customPropertySettings.customProperties.length > 0) {
+            customPropertySettings.customProperties.forEach((property) => {
+                const propertyPreview = containerEl.createEl('div', {
+                    cls: 'tasks-property-preview',
+                });
+
+                const propertyHeader = propertyPreview.createEl('div', {
+                    cls: 'tasks-property-header',
+                });
+
+                propertyHeader.createEl('span', {
+                    text: `${property.emoji} ${property.name}`,
+                    cls: 'tasks-property-name',
+                });
+
+                if (property.options.length > 0) {
+                    const optionsList = propertyPreview.createEl('div', {
+                        cls: 'tasks-property-options',
+                    });
+
+                    optionsList.createEl('span', {
+                        text: 'Options: ',
+                        cls: 'tasks-property-options-label',
+                    });
+
+                    property.options.forEach((option, index) => {
+                        optionsList.createEl('span', {
+                            text: option.label + (index < property.options.length - 1 ? ', ' : ''),
+                            cls: 'tasks-property-option',
+                        });
+                    });
+                }
+
+                const propertyControls = propertyPreview.createEl('div', {
+                    cls: 'tasks-property-controls',
+                });
+
+                new Setting(propertyControls)
+                    .addExtraButton((button) => {
+                        button
+                            .setIcon('pencil')
+                            .setTooltip('Edit')
+                            .onClick(() => {
+                                const modal = new CustomPropertyModal(settings.plugin, property);
+                                modal.onClose = async () => {
+                                    if (modal.saved) {
+                                        if (
+                                            CustomPropertySettings.replaceProperty(
+                                                customPropertySettings.customProperties,
+                                                property,
+                                                modal.propertyConfiguration(),
+                                            )
+                                        ) {
+                                            await updateAndSaveCustomPropertySettings(customPropertySettings, settings);
+                                        }
+                                    }
+                                };
+                                modal.open();
+                            });
+                    })
+                    .addExtraButton((button) => {
+                        button
+                            .setIcon('trash')
+                            .setTooltip('Delete')
+                            .onClick(async () => {
+                                const index = customPropertySettings.customProperties.findIndex(
+                                    (p) => p.id === property.id,
+                                );
+                                if (index !== -1) {
+                                    customPropertySettings.customProperties.splice(index, 1);
+                                    await updateAndSaveCustomPropertySettings(customPropertySettings, settings);
+                                }
+                            });
+                    });
+
+                propertyControls.style.float = 'right';
+            });
+        } else {
+            containerEl.createEl('p', {
+                text: 'No custom properties defined. Add your first one below!',
+            });
+        }
+
+        containerEl.createEl('div').style.marginBottom = '1rem';
+
+        // Add button to create a new custom property
+        const addNewProperty = new Setting(containerEl).addButton((button) => {
+            button
+                .setButtonText('Add New Custom Property')
+                .setCta()
+                .onClick(async () => {
+                    const modal = new CustomPropertyModal(settings.plugin);
+                    modal.onClose = async () => {
+                        if (modal.saved) {
+                            customPropertySettings.customProperties.push(modal.propertyConfiguration());
+                            await updateAndSaveCustomPropertySettings(customPropertySettings, settings);
+                        }
+                    };
+                    modal.open();
+                });
+        });
+        addNewProperty.infoEl.remove();
+
+        // Add description
+        containerEl.createEl('p', {
+            text: 'Custom properties appear in the task edit modal and are saved inline with tasks as [Property:: Value].',
+            cls: 'setting-item-description',
+        });
+    }
 }
 
 /**
@@ -854,6 +1068,17 @@ async function updateAndSaveStatusSettings(statusTypes: StatusSettings, settings
     // Update the active statuses.
     // This saves the user from having to restart Obsidian in order to apply the changed status(es).
     StatusSettings.applyToStatusRegistry(statusTypes, StatusRegistry.getInstance());
+
+    await settings.saveSettings(true);
+}
+
+async function updateAndSaveCustomPropertySettings(
+    customPropertySettings: CustomPropertySettings,
+    settings: SettingsTab,
+) {
+    updateSettings({
+        customPropertySettings: customPropertySettings,
+    });
 
     await settings.saveSettings(true);
 }

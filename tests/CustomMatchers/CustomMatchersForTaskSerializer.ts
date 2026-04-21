@@ -1,10 +1,10 @@
-import { diff } from 'jest-diff';
 import type { MatcherFunction } from 'expect';
+import { diff } from 'jest-diff';
 import moment from 'moment';
-import type { TaskDetails } from '../../src/TaskSerializer';
-import { Recurrence } from '../../src/Task/Recurrence';
 import { Priority } from '../../src/Task/Priority';
+import { Recurrence } from '../../src/Task/Recurrence';
 import { TaskRegularExpressions } from '../../src/Task/TaskRegularExpressions';
+import type { TaskDetails } from '../../src/TaskSerializer';
 
 declare global {
     namespace jest {
@@ -86,6 +86,7 @@ function summarizeTaskDetails(t: TaskDetails | null): SummarizedTaskDetails | nu
         cancelledDate: t.cancelledDate?.format(TaskRegularExpressions.dateFormat) ?? null,
         recurrence: t.recurrence?.toText() ?? null,
         id: t.id?.valueOf().toString() ?? null,
+        customProperties: JSON.stringify(t.customProperties), // Serialize customProperties as a string
     };
 }
 
@@ -114,6 +115,7 @@ function tryBuildTaskDetails(t: object): TaskDetails | null {
         dependsOn: [],
         id: '',
         tags: [],
+        customProperties: '',
         ...t,
     };
     if (!isTaskDetails(toReturn)) return null;
