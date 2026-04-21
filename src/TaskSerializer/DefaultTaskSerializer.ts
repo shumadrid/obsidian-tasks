@@ -1,5 +1,4 @@
 import type { Moment } from 'moment';
-import type { TaskDetails, TaskSerializer } from '.';
 import { getSettings } from '../Config/Settings';
 import { TaskLayoutComponent, TaskLayoutOptions } from '../Layout/TaskLayoutOptions';
 import { Occurrence } from '../Task/Occurrence';
@@ -8,6 +7,7 @@ import { Priority } from '../Task/Priority';
 import { Recurrence } from '../Task/Recurrence';
 import { Task } from '../Task/Task';
 import { TaskRegularExpressions } from '../Task/TaskRegularExpressions';
+import type { TaskDetails, TaskSerializer } from '.';
 
 /* Interface describing the symbols that {@link DefaultTaskSerializer}
  * uses to serialize and deserialize tasks.
